@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Renk Paleti Oluşturucu</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        #prompt-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        #prompt-input {
+            flex-grow: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #generate-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #generate-btn:disabled {
+            background-color: #aaa;
+        }
+
+        h3 {
+            margin-top: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        /* Renkleri göstereceğimiz alan */
+        #palette-container {
+            display: flex;
+            height: 200px;
+            border-radius: 5px;
+            overflow: hidden;
+            /* Taşmaları engelle, keskin köşe olsun */
+            border: 1px solid #ddd;
+            background: #fff;
+        }
+
+        /* İçindeki her bir renk kutusu */
+        .color-box {
+            flex-grow: 1;
+            /* 5 kutu da eşit yer kaplasın */
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 15px;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            transition: background-color 0.5s;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>AI Renk Paleti Oluşturucu</h2>
+    <div id="prompt-container">
+        <input type="text" id="prompt-input" placeholder="Bir tema yazın (örn: 'karlı dağlar')">
+        <button id="generate-btn">Oluştur</button>
+    </div>
+
+    <h3>Palet:</h3>
+    <div id="palette-container">
+        <div id="loading-text" style="width: 100%; text-align: center; align-self: center; color: #888;">
+            Paletiniz burada görünecek...
+        </div>
+    </div>
+
+    <script>
+        const promptInput = document.getElementById('prompt-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const paletteContainer = document.getElementById('palette-container');
+        const loadingText = document.getElementById('loading-text');
+
+        generateBtn.addEventListener('click', async () => {
+            const prompt = promptInput.value;
+            if (!prompt) {
+                alert("Lütfen bir tema girin.");
+                return;
+            }
+
+            // Butonu kilitle ve "bekle" mesajı göster
+            generateBtn.disabled = true;
+            loadingText.textContent = "Oluşturuluyor, lütfen bekleyin...";
+            paletteContainer.innerHTML = ''; // Eski renkleri temizle (eğer varsa)
+            paletteContainer.appendChild(loadingText); // Bekleme yazısını geri ekle
+
+            try {
+                // Backend'e (Flask) isteği gönder
+                const response = await fetch('/palette', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Başarılıysa, gelen renklerle paleti oluştur
+                    generatePaletteUI(data.palette);
+                } else {
+                    // Hata varsa hatayı göster
+                    loadingText.textContent = `Hata: ${data.error.message || data.error}`;
+                }
+
+            } catch (error) {
+                loadingText.textContent = `Bir ağ hatası oluştu: ${error}`;
+            } finally {
+                // Buton kilidini aç
+                generateBtn.disabled = false;
+            }
+        });
+
+        function generatePaletteUI(colors) {
+            // "Oluşturuluyor..." yazısını temizle
+            paletteContainer.innerHTML = '';
+
+            // 'colors' bir dizi (array), örn: ["#FF5733", "#33FF57", ...]
+            colors.forEach(colorCode => {
+                // Her renk için bir <div> oluştur
+                const colorBox = document.createElement('div');
+                colorBox.className = 'color-box';
+                // Arka plan rengini API'den gelen kod yap
+                colorBox.style.backgroundColor = colorCode;
+                // İçine renk kodunu yaz
+                colorBox.textContent = colorCode;
+
+                // Oluşan kutuyu ana konteynıra ekle
+                paletteContainer.appendChild(colorBox);
+            });
+        }
+    </script>
+
+</body>
+
+</html>

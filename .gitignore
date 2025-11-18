@@ -1,0 +1,8 @@
+# API anahtarları
+.env
+
+# Python önbelleği
+__pycache__/
+
+# Sanal ortam klasörü (eğer kullanırsan)
+venv/
